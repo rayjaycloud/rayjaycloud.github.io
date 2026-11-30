@@ -151,6 +151,26 @@
 
   /* the service worker keeps every file of the app on the phone, so it opens with no connection */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    const sw = navigator.serviceWorker, hadOne = !!sw.controller;
+    window.addEventListener('load', () => {
+      sw.register('sw.js').then((reg) => {
+        /* an installed app on a phone is usually resumed, not reopened, so look for a new version whenever it comes
+           back to the screen (the browser only looks by itself when the page loads) */
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+    });
+    /* a new version has taken over: offer to reload into it instead of waiting for the next time the app opens */
+    sw.addEventListener('controllerchange', () => {
+      if (!hadOne || document.getElementById('bbUpdate')) return;
+      const bar = document.createElement('div'), msg = document.createElement('span'), go = document.createElement('button'), later = document.createElement('button');
+      bar.id = 'bbUpdate'; bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;margin:0 auto;max-width:560px;z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:10px;background:#16181B;color:#F1EEE6;border:1px solid #000;box-shadow:0 8px 20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);font:600 15px/1.25 "Barlow Condensed",sans-serif;letter-spacing:.03em';
+      msg.style.cssText = 'flex:1 1 auto;min-width:0';
+      msg.textContent = 'A new version of BUSTA BEAT is ready. Save your song first, then reload.';
+      const key = (b, bg, fg) => { b.type = 'button'; b.style.cssText = 'flex:none;height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(0,0,0,.6);background:' + bg + ';color:' + fg + ';font:inherit;text-transform:uppercase;cursor:pointer'; };
+      key(go, '#FF8A3D', '#1E0C02'); go.textContent = 'Reload'; go.addEventListener('click', () => location.reload());
+      key(later, '#3C3D42', '#ECE7DC'); later.textContent = 'Later'; later.addEventListener('click', () => bar.remove());
+      bar.append(msg, go, later); document.body.append(bar);
+    });
   }
 })();

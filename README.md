@@ -4,7 +4,7 @@ A phone-first studio for making electronic music. Open https://rayjaycloud.githu
 and choose **Install app** (or **Add to Home screen**). After the first visit it works with no connection.
 
 This repo is the only home of BUSTA BEAT now. The older copy on claude.ai is frozen; its songs come over with
-**My songs → Back up** there and **Import a song file** here.
+**My songs → Back up** there and **Songs → Import a song file** here.
 
 ## Changing the app
 - `index.html` is the whole app (markup, styles and code in one file). Edit it here.

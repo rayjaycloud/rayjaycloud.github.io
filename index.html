@@ -43,6 +43,22 @@ h3{font-size:14px}
   padding:14px clamp(12px,2vw,24px) calc(var(--bdockh,96px) + 28px);scroll-padding-bottom:calc(var(--bdockh,96px) + 12px);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
 .page>*{max-width:1200px;margin-inline:auto}
 .page:focus-visible{outline:2px solid var(--focus);outline-offset:-4px}
+/* merged pages stack their units with a little air between them */
+.page>*+*{margin-top:16px}
+/* Viz: one screen at a time, the visualizer or the seismograph */
+.vzpick{width:max-content;max-width:100%}
+.seg.vzpick button{--pc:#5FD3FF}
+/* Mix: the master fader under the track strips */
+.strip.st-master{--lc:#FF8A3D}
+.strip.st-master .tname{cursor:default;display:flex;align-items:center}
+.strip.st-master .tname:hover{text-decoration:none}
+/* Arrange: Tempo on one line beside the legend: label, knob, reading */
+.bar2 .tempo{margin-left:auto;flex-direction:row;gap:4px 10px}
+.bar2 .tempo .rot{margin:6px 9px}
+/* the tempo readout in the bottom bar opens Arrange */
+button.read{cursor:pointer}
+button.read:hover{filter:brightness(1.15)}
+button.read:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* the tool keys: a gunmetal strip along the top, one small key per tool with its unit's lamp */
 .toolnav{flex:none;position:relative;z-index:20;width:100%;max-width:1200px;margin:0 auto;padding:6px clamp(8px,1.6vw,16px) 6px;border-radius:0 0 12px 12px;
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,#26282B,#3A3D42);box-shadow:0 8px 18px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.1)}
@@ -740,147 +756,78 @@ body.playing .cassette i{animation-play-state:running}
 <main class="app" id="swiper">
 
 
-<div class="page" id="pg-master" data-tool="master" data-label="Master" data-c="#FF8A3D">
-<header class="top screws">
-<h1 class="banner"><span class="vh">BUSTA BEAT</span><span class="lcd" id="lcdBox"><canvas id="lcd" aria-hidden="true"></canvas></span></h1>
-<div class="toprow">
-<div class="sub" id="sub">Pattern A · Pattern loop</div>
-<div class="transport">
-<div class="kn big"><label for="bpm">Tempo</label><input id="bpm" type="range" min="70" max="170" step="1" value="122"><span class="read" id="bpmOut">122 BPM</span></div>
-<div class="kn big"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" step="1" value="80"><span class="read" id="volOut">80%</span></div>
+<div class="page" id="pg-drums" data-tool="drums" data-label="Drums" data-c="var(--led-r)">
+<section class="panel drum" aria-labelledby="drumH" id="drumsPanel">
+<div class="head split">
+<div class="head"><span class="plate">BB-16</span><h2 id="drumH">Drums</h2><span class="tag patname">Pattern A</span><span class="hint">Tap a pad to add a hit to this pattern · M on a row mutes that sound</span></div>
+<div class="tacts" id="drumsActs"><button type="button" class="mute ms m" id="drumsM">M</button><button type="button" class="mute ms s" id="drumsS">S</button><button type="button" class="btn sm" id="drumsDel" data-delinst="drums">Delete</button></div>
+</div>
+<div class="instrow" id="drumsRow"><div class="insts" id="drumsTabs" role="group" aria-label="Drum tracks"></div><span class="hint">Up to 4 drum tracks, each with its own beat and sound</span></div>
+<div class="offbox" id="drumsOff" hidden><span class="hint">Drums are off. Turning them on adds a drum track.</span><button type="button" class="btn primary" data-addtrack="drums">Turn on drums</button></div>
+<div class="instbody" id="drumsBody">
+<div class="patrow"><span class="lab" id="drumsPL">Pattern</span><div class="ipats" id="drumsPats" role="group" aria-labelledby="drumsPL"></div><div class="acts pacts"><button type="button" class="btn sm" data-pcopy="drums">Copy</button><button type="button" class="btn sm" data-ppaste="drums">Paste</button><button type="button" class="btn sm" data-pclear="drums">Clear</button></div><p class="pwhere" id="drumsWhere" aria-live="polite"></p></div>
+<div class="kitrow">
+<div class="ctl"><span class="lab" id="kitL">Kit</span><div class="pills kits" role="group" aria-labelledby="kitL" id="kits"></div></div>
+<div class="knobs">
+<div class="kn"><label for="dTone">Tone</label><input id="dTone" data-tk="drums.tone" type="range" min="0" max="100" step="1" value="100"><output id="dToneOut" for="dTone">18 kHz</output></div>
 </div>
 </div>
-</header>
+<div class="scroll"><div class="grid drm" id="drumGrid"></div></div>
+<div class="ctl smrows"><span class="lab" id="dsmL">Row sounds · the kit’s, or one of your samples</span><div class="smgrid" role="group" aria-labelledby="dsmL" id="drumSmp"></div></div>
 </div>
-
-<div class="page" id="pg-seismo" data-tool="seismo" data-label="Seismo" data-c="#FFB27A">
-<section class="panel seismo" aria-labelledby="sgH" id="sgPanel">
-<div class="head"><span class="plate">BB-SG</span><h2 id="sgH">Seismograph</h2><span class="hint">The song’s waveform, written by the pen as it plays · tap the printout to jump there</span><span class="sgstat" id="sgStat" aria-live="polite"></span></div>
-<div class="sgwin"><canvas id="sgCanvas" role="img" aria-label="Seismograph: a pen writes the song's waveform on paper rolling past as the song plays"></canvas></div>
-<div class="sgprint"><canvas id="sgOver" tabindex="0" role="slider" aria-label="Printout of the whole song: tap or drag to move the play line" aria-valuemin="0"></canvas></div>
 </section>
 </div>
 
-<div class="page" id="pg-viz" data-tool="viz" data-label="Viz" data-c="#5FD3FF">
-<section class="vz" id="vzRoot" data-skin="ice" aria-labelledby="vzH">
-<div class="head"><span class="plate">BB-AMP</span><h2 id="vzH">Visualizer</h2><span class="hint">Lights up with whatever is playing · tap the screen for the next preset · double-tap for full screen</span></div>
-<div class="vzgrid">
-<div class="sw mwin">
-<div class="tb"><i class="gr"></i><span class="tbt">Busta·Amp</span><i class="gr"></i></div>
-<div class="mb">
-<div class="orb" id="vzOrb" aria-hidden="true"><i></i></div>
-<div class="lcdx">
-<div class="lr1"><svg class="lst" viewBox="0 0 16 16" aria-hidden="true"><path id="vzSt" d="M3 3h10v10H3z" fill="currentColor"/></svg><span class="ltime" id="vzTime">0:00</span><canvas class="mini" id="vzMini" aria-hidden="true"></canvas></div>
-<div class="marq" id="vzMarq" aria-hidden="true">BUSTA BEAT</div>
-<div class="lr3"><span class="chip"><b id="vzBpm">122</b>BPM</span><span class="chip"><b id="vzKhz">48</b>kHz</span><span class="chip">Preset <b id="vzNum">01</b>/<span id="vzOf">19</span></span></div>
+<div class="page" id="pg-synth" data-tool="synth" data-label="Synth" data-c="var(--led-a)">
+<section class="panel synth" aria-labelledby="synH" id="synthPanel">
+<div class="head split">
+<div class="head"><span class="plate">BB-1</span><h2 id="synH">Synth</h2><span class="tag patname">Pattern A</span><span class="hint">A minor pentatonic · drag a note sideways to hold it</span></div>
+<div class="tacts" id="synthActs"><button type="button" class="mute ms m" id="synthM">M</button><button type="button" class="mute ms s" id="synthS">S</button><button type="button" class="btn sm" id="synthDel" data-delinst="synth">Delete</button></div>
 </div>
+<div class="instrow" id="synthRow"><div class="insts" id="synthTabs" role="group" aria-label="Synth tracks"></div><span class="hint">Up to 4 synth tracks, each with its own notes and sound</span></div>
+<div class="offbox" id="synthOff" hidden><span class="hint">The synth is off. Turning it on adds a synth track.</span><button type="button" class="btn primary" data-addtrack="synth">Turn on synth</button></div>
+<div class="instbody" id="synthBody">
+<div class="patrow"><span class="lab" id="synthPL">Pattern</span><div class="ipats" id="synthPats" role="group" aria-labelledby="synthPL"></div><div class="acts pacts"><button type="button" class="btn sm" data-pcopy="synth">Copy</button><button type="button" class="btn sm" data-ppaste="synth">Paste</button><button type="button" class="btn sm" data-pclear="synth">Clear</button></div><p class="pwhere" id="synthWhere" aria-live="polite"></p></div>
+<div class="synwrap">
+<div class="scroll"><div class="grid syn" id="synGrid"></div></div>
+<div class="ctrls">
+<div class="ctl"><span class="lab" id="waveL">Waveform</span><div class="pills syn" role="group" aria-labelledby="waveL" id="waves"></div></div>
+<div class="ctl" id="synSmpBox" hidden><label class="lab" for="synSmp">Sample it plays</label><select id="synSmp" class="smpsel"></select><span class="hint" id="synSmpNote"></span></div>
+<div class="ctl"><span class="lab" id="octL">Octave</span><div class="pills syn" role="group" aria-labelledby="octL" id="octs"></div></div>
+<div class="knobs">
+<div class="kn"><label for="sCut">Filter</label><input id="sCut" data-tk="synth.cutoff" type="range" min="0" max="100" step="1" value="55"><output id="sCutOut" for="sCut">1.5 kHz</output></div>
+<div class="kn"><label for="sDec">Note length</label><input id="sDec" data-tk="synth.decay" type="range" min="0" max="100" step="1" value="30"><output id="sDecOut" for="sDec">350 ms</output></div>
 </div>
-<div class="xport">
-<button type="button" class="xb" id="vzPrev" aria-label="Previous preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM14 3v10L6 8z" fill="currentColor"/></svg></button>
-<button type="button" class="xb" id="vzPlay" aria-label="Play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg></button>
-<button type="button" class="xb" id="vzPause" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3h3v10h-3zM9.5 3h3v10h-3z" fill="currentColor"/></svg></button>
-<button type="button" class="xb" id="vzStop" aria-label="Stop"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z" fill="currentColor"/></svg></button>
-<button type="button" class="xb" id="vzNext" aria-label="Next preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM2 3v10l8-5z" fill="currentColor"/></svg></button>
-<button type="button" class="xb txt" id="vzSkin" aria-label="Change skin">Skin</button>
-</div>
-</div>
-<div class="sw scr" id="vzScr">
-<div class="tb"><i class="gr"></i><span class="tbt">BB·Visuals</span><i class="gr"></i><button type="button" class="tbx" id="vzFull" aria-pressed="false">Full</button></div>
-<div class="stage" id="vzStage">
-<canvas id="vzCv" tabindex="0" role="img" aria-label="Visualizer"></canvas>
-<p class="toast" id="vzToast" aria-hidden="true"></p>
-<div class="fsbar" id="vzFs">
-<button type="button" class="xb" id="fsPrev" aria-label="Previous preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM14 3v10L6 8z" fill="currentColor"/></svg></button>
-<button type="button" class="xb" id="fsPlay" aria-label="Play or pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fsPI" d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg></button>
-<button type="button" class="xb" id="fsNext" aria-label="Next preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM2 3v10l8-5z" fill="currentColor"/></svg></button>
-<span class="fsn" id="fsName"></span>
-<button type="button" class="xb txt" id="fsExit">Exit</button>
-</div>
-</div>
-</div>
-<div class="sw plw">
-<div class="tb"><i class="gr"></i><span class="tbt">Presets</span><i class="gr"></i></div>
-<div class="vzlist" id="vzList" role="group" aria-label="Visualizer presets"></div>
-<div class="plbar">
-<button type="button" class="xb txt" id="vzRand">Random</button>
-<button type="button" class="xb txt tog" id="vzAuto" aria-pressed="true">Auto</button>
-<button type="button" class="xb txt tog" id="vzShuf" aria-pressed="false">Shuffle</button>
-</div>
-<p class="plnote" id="vzNote">Auto moves to the next preset every 16 bars</p>
-</div>
-<div class="sw eqw">
-<div class="tb"><i class="gr"></i><span class="tbt">Vis EQ</span><i class="gr"></i></div>
-<div class="eqbox"><canvas class="eqg" id="vzCurve" aria-hidden="true"></canvas></div>
-<div class="vsrow">
-<div class="vsg">
-<div class="vsc"><div class="vs" id="vsSens" data-k="sens" data-n="Sensitivity"><i></i></div><span>Sens</span></div>
-<div class="vsc"><div class="vs" id="vsTrail" data-k="trail" data-n="Trails"><i></i></div><span>Trail</span></div>
-<div class="vsc"><div class="vs" id="vsSpeed" data-k="speed" data-n="Speed"><i></i></div><span>Speed</span></div>
-<div class="vsc"><div class="vs" id="vsGlow" data-k="glow" data-n="Glow"><i></i></div><span>Glow</span></div>
-<div class="vsc"><div class="vs" id="vsHue" data-k="hue" data-n="Hue shift"><i></i></div><span>Hue</span></div>
-</div>
-<div class="vsg meters" id="vzBands" aria-hidden="true"></div>
 </div>
 </div>
 </div>
 </section>
 </div>
 
-<div class="page" id="pg-tape" data-tool="tape" data-label="Tape" data-c="var(--led-p)">
-<section class="panel deck" aria-labelledby="deckH">
-<div class="head"><span class="plate">BB-60</span><h2 id="deckH">Tape deck</h2><span class="hint">Name, save and export your song</span><div class="cassette" aria-hidden="true"><i></i><i></i></div></div>
-<div class="filebar">
-<label for="songName" class="lab">Song name</label>
-<input id="songName" type="text" maxlength="60" value="Demo song" autocomplete="off">
-<button type="button" class="btn primary" id="saveBtn">Save</button>
-<button type="button" class="btn" id="copyBtn" hidden>Save as copy</button>
-<button type="button" class="btn" id="newBtn">New song</button>
-<button type="button" class="btn" id="exportBtn" hidden>Export audio</button>
-<span class="status" id="fileStatus" role="status">Connecting to your library…</span>
+<div class="page" id="pg-bass" data-tool="bass" data-label="Bass" data-c="var(--led-g)">
+<section class="panel bassu" aria-labelledby="basH" id="bassPanel">
+<div class="head split">
+<div class="head"><span class="plate">BB-2</span><h2 id="basH">Bass</h2><span class="tag patname">Pattern A</span><span class="hint">One note at a time · drag a note sideways to hold it</span></div>
+<div class="tacts" id="bassActs"><button type="button" class="mute ms m" id="bassM">M</button><button type="button" class="mute ms s" id="bassS">S</button><button type="button" class="btn sm" id="bassDel" data-delinst="bass">Delete</button></div>
 </div>
-<div class="exportrow" id="exportRow" hidden>
-<span class="status" id="expText">Recording</span>
-<div class="meter" id="expMeter"><i id="expFill"></i></div>
-<audio id="preview" controls hidden></audio>
-<button type="button" class="btn primary" id="saveFile" hidden>Save file</button>
-<button type="button" class="btn" id="expCancel">Cancel</button>
+<div class="instrow" id="bassRow"><div class="insts" id="bassTabs" role="group" aria-label="Bass tracks"></div><span class="hint">Up to 4 bass tracks, each with its own line and sound</span></div>
+<div class="offbox" id="bassOff" hidden><span class="hint">The bass is off. Turning it on adds a bass track.</span><button type="button" class="btn primary" data-addtrack="bass">Turn on bass</button></div>
+<div class="instbody" id="bassBody">
+<div class="patrow"><span class="lab" id="bassPL">Pattern</span><div class="ipats" id="bassPats" role="group" aria-labelledby="bassPL"></div><div class="acts pacts"><button type="button" class="btn sm" data-pcopy="bass">Copy</button><button type="button" class="btn sm" data-ppaste="bass">Paste</button><button type="button" class="btn sm" data-pclear="bass">Clear</button></div><p class="pwhere" id="bassWhere" aria-live="polite"></p></div>
+<div class="synwrap">
+<div class="scroll"><div class="grid bas" id="basGrid"></div></div>
+<div class="ctrls">
+<div class="ctl"><span class="lab" id="bwL">Sound</span><div class="pills bas" role="group" aria-labelledby="bwL" id="bwaves"></div></div>
+<div class="ctl" id="basSmpBox" hidden><label class="lab" for="basSmp">Sample it plays</label><select id="basSmp" class="smpsel"></select><span class="hint" id="basSmpNote"></span></div>
+<div class="knobs">
+<div class="kn"><label for="bCut">Filter</label><input id="bCut" data-tk="bass.cutoff" type="range" min="0" max="100" step="1" value="35"><output id="bCutOut" for="bCut">315 Hz</output></div>
+<div class="kn"><label for="bRes">Resonance</label><input id="bRes" data-tk="bass.res" type="range" min="0" max="100" step="1" value="35"><output id="bResOut" for="bRes">35%</output></div>
+<div class="kn"><label for="bDec">Note length</label><input id="bDec" data-tk="bass.decay" type="range" min="0" max="100" step="1" value="30"><output id="bDecOut" for="bDec">460 ms</output></div>
 </div>
-</section>
+<div class="pills bas"><button type="button" class="pill" id="glide" aria-pressed="false">Glide off</button></div>
 </div>
-
-<div class="page" id="pg-tracks" data-tool="tracks" data-label="Tracks" data-c="var(--led-g)">
-<section class="panel mixer" aria-labelledby="mixH">
-<div class="head"><span class="plate">BB-MX</span><h2 id="mixH">Tracks</h2><span class="hint">Every tool you turn on and every pad track is a track · M mutes it · S plays only the soloed tracks · tap a name to pick that track and open its tool</span></div>
-<div class="strips" id="strips"></div>
-<p class="hint" id="mixEmpty" style="margin:0" hidden>No tracks yet. Add one below.</p>
-<div class="addrow"><span class="lab">Add a track</span><div class="acts" id="addTracks"><button type="button" class="btn addt" id="addSamp" data-addsamp="1">+ Sample<span>0/4</span></button></div></div>
-</section>
 </div>
-
-<div class="page" id="pg-song" data-tool="song" data-label="Song" data-c="var(--vfd)">
-<section class="panel seq" aria-labelledby="songH">
-<div class="head"><span class="plate">BB-SQ</span><h2 id="songH">Song</h2><span class="songlen" id="songLen"></span></div>
-<p class="hint" style="margin:0">You arrange the song on the song tracks at the bottom, with clips · here you see every bar (the lights show which kinds of track play in it), tap a bar to move the play line there, duplicate or delete 8 bars across every track, and draw changes over time</p>
-<div class="bar2"><span class="legend" aria-hidden="true"><i class="dr"></i>Drums<i class="sy"></i>Synth<i class="ba"></i>Bass<i class="pd"></i>Pad<i class="sm"></i>Sample</span><div class="acts"><button type="button" class="btn" id="demoBtn">Demo song</button></div></div>
-<div class="autobar">
-<span class="lab" id="autoL">Automation</span>
-<div class="lanes" role="group" aria-labelledby="autoL" id="lanes"></div>
-<button type="button" class="btn sm" id="addLane">Add automation</button>
 </div>
-<div class="picker" id="picker" hidden>
-<div class="ctl"><span class="lab" id="ptL">1 · Pick a track</span><div class="pills" role="group" aria-labelledby="ptL" id="pickT"></div></div>
-<div class="ctl" id="pickPBox"><span class="lab" id="ppL">2 · Pick what changes over time</span><div class="pills" role="group" aria-labelledby="ppL" id="pickP"></div></div>
-<button type="button" class="btn sm" id="pickCancel">Cancel</button>
-</div>
-<div class="lanetools" id="laneTools" hidden>
-<div class="seg" role="group" aria-label="Pen" id="penSeg"><button type="button" data-pen="draw">Draw</button><button type="button" data-pen="erase">Erase</button></div>
-<div class="seg" role="group" aria-label="Between points" id="shapeSeg"><button type="button" data-shape="smooth">Smooth</button><button type="button" data-shape="steps">Steps</button></div>
-<span class="read" id="autoRead" aria-live="polite">Draw a point</span>
-<div class="acts"><button type="button" class="btn sm" id="clearLane">Clear</button><button type="button" class="btn sm" id="delLane">Delete lane</button></div>
-<span class="hint" style="flex:1 1 100%">Drag up or down in the strip under a bar to set its level · the level glides from one point to the next · you hear it in Song mode</span>
-</div>
-<div class="lanebox" id="laneBox"><div class="lines" id="lane"></div></div>
-<div class="laneacts"><button type="button" class="btn" id="addLine">Add 8 bars</button><span class="hint" id="laneHint"></span></div>
 </section>
 </div>
 
@@ -1011,90 +958,17 @@ body.playing .cassette i{animation-play-state:running}
 </section>
 </div>
 
-<div class="page" id="pg-drums" data-tool="drums" data-label="Drums" data-c="var(--led-r)">
-<section class="panel drum" aria-labelledby="drumH" id="drumsPanel">
-<div class="head split">
-<div class="head"><span class="plate">BB-16</span><h2 id="drumH">Drums</h2><span class="tag patname">Pattern A</span><span class="hint">Tap a pad to add a hit to this pattern · M on a row mutes that sound</span></div>
-<div class="tacts" id="drumsActs"><button type="button" class="mute ms m" id="drumsM">M</button><button type="button" class="mute ms s" id="drumsS">S</button><button type="button" class="btn sm" id="drumsDel" data-delinst="drums">Delete</button></div>
-</div>
-<div class="instrow" id="drumsRow"><div class="insts" id="drumsTabs" role="group" aria-label="Drum tracks"></div><span class="hint">Up to 4 drum tracks, each with its own beat and sound</span></div>
-<div class="offbox" id="drumsOff" hidden><span class="hint">Drums are off. Turning them on adds a drum track.</span><button type="button" class="btn primary" data-addtrack="drums">Turn on drums</button></div>
-<div class="instbody" id="drumsBody">
-<div class="patrow"><span class="lab" id="drumsPL">Pattern</span><div class="ipats" id="drumsPats" role="group" aria-labelledby="drumsPL"></div><div class="acts pacts"><button type="button" class="btn sm" data-pcopy="drums">Copy</button><button type="button" class="btn sm" data-ppaste="drums">Paste</button><button type="button" class="btn sm" data-pclear="drums">Clear</button></div><p class="pwhere" id="drumsWhere" aria-live="polite"></p></div>
-<div class="kitrow">
-<div class="ctl"><span class="lab" id="kitL">Kit</span><div class="pills kits" role="group" aria-labelledby="kitL" id="kits"></div></div>
-<div class="knobs">
-<div class="kn"><label for="dTone">Tone</label><input id="dTone" data-tk="drums.tone" type="range" min="0" max="100" step="1" value="100"><output id="dToneOut" for="dTone">18 kHz</output></div>
-<div class="kn"><label for="dRev">Reverb</label><input id="dRev" data-tk="drums.rev" type="range" min="0" max="100" step="1" value="48"><output id="dRevOut" for="dRev">48%</output></div>
-<div class="kn"><label for="dDly">Delay</label><input id="dDly" data-tk="drums.dly" type="range" min="0" max="100" step="1" value="0"><output id="dDlyOut" for="dDly">0%</output></div>
-</div>
-</div>
-<div class="scroll"><div class="grid drm" id="drumGrid"></div></div>
-<div class="ctl smrows"><span class="lab" id="dsmL">Row sounds · the kit’s, or one of your samples</span><div class="smgrid" role="group" aria-labelledby="dsmL" id="drumSmp"></div></div>
-</div>
+<div class="page" id="pg-mix" data-tool="mix" data-label="Mix" data-c="var(--led-g)">
+<section class="panel mixer" aria-labelledby="mixH">
+<div class="head"><span class="plate">BB-MX</span><h2 id="mixH">Mixer</h2><span class="hint">Every tool you turn on and every pad track is a track · M mutes it · S plays only the soloed tracks · tap a name to pick it (its effects show below) · double-tap to open its tool</span></div>
+<div class="strips" id="strips"></div>
+<p class="hint" id="mixEmpty" style="margin:0" hidden>No tracks yet. Add one below.</p>
+<div class="strips mstrip"><div class="strip st-master" id="masterStrip"><span class="led" id="masterLed" aria-hidden="true"></span><span class="tname">Master</span><input id="vol" class="fader" type="range" min="0" max="100" step="1" value="80" aria-label="Master volume"><span class="read db" id="volOut">80%</span></div></div>
+<div class="addrow"><span class="lab">Add a track</span><div class="acts" id="addTracks"><button type="button" class="btn addt" id="addSamp" data-addsamp="1">+ Sample<span>0/4</span></button></div></div>
 </section>
-</div>
 
-<div class="page" id="pg-synth" data-tool="synth" data-label="Synth" data-c="var(--led-a)">
-<section class="panel synth" aria-labelledby="synH" id="synthPanel">
-<div class="head split">
-<div class="head"><span class="plate">BB-1</span><h2 id="synH">Synth</h2><span class="tag patname">Pattern A</span><span class="hint">A minor pentatonic · drag a note sideways to hold it</span></div>
-<div class="tacts" id="synthActs"><button type="button" class="mute ms m" id="synthM">M</button><button type="button" class="mute ms s" id="synthS">S</button><button type="button" class="btn sm" id="synthDel" data-delinst="synth">Delete</button></div>
-</div>
-<div class="instrow" id="synthRow"><div class="insts" id="synthTabs" role="group" aria-label="Synth tracks"></div><span class="hint">Up to 4 synth tracks, each with its own notes and sound</span></div>
-<div class="offbox" id="synthOff" hidden><span class="hint">The synth is off. Turning it on adds a synth track.</span><button type="button" class="btn primary" data-addtrack="synth">Turn on synth</button></div>
-<div class="instbody" id="synthBody">
-<div class="patrow"><span class="lab" id="synthPL">Pattern</span><div class="ipats" id="synthPats" role="group" aria-labelledby="synthPL"></div><div class="acts pacts"><button type="button" class="btn sm" data-pcopy="synth">Copy</button><button type="button" class="btn sm" data-ppaste="synth">Paste</button><button type="button" class="btn sm" data-pclear="synth">Clear</button></div><p class="pwhere" id="synthWhere" aria-live="polite"></p></div>
-<div class="synwrap">
-<div class="scroll"><div class="grid syn" id="synGrid"></div></div>
-<div class="ctrls">
-<div class="ctl"><span class="lab" id="waveL">Waveform</span><div class="pills syn" role="group" aria-labelledby="waveL" id="waves"></div></div>
-<div class="ctl" id="synSmpBox" hidden><label class="lab" for="synSmp">Sample it plays</label><select id="synSmp" class="smpsel"></select><span class="hint" id="synSmpNote"></span></div>
-<div class="ctl"><span class="lab" id="octL">Octave</span><div class="pills syn" role="group" aria-labelledby="octL" id="octs"></div></div>
-<div class="knobs">
-<div class="kn"><label for="sCut">Filter</label><input id="sCut" data-tk="synth.cutoff" type="range" min="0" max="100" step="1" value="55"><output id="sCutOut" for="sCut">1.5 kHz</output></div>
-<div class="kn"><label for="sDec">Note length</label><input id="sDec" data-tk="synth.decay" type="range" min="0" max="100" step="1" value="30"><output id="sDecOut" for="sDec">350 ms</output></div>
-<div class="kn"><label for="sRev">Reverb</label><input id="sRev" data-tk="synth.rev" type="range" min="0" max="100" step="1" value="80"><output id="sRevOut" for="sRev">80%</output></div>
-<div class="kn"><label for="sDly">Delay</label><input id="sDly" data-tk="synth.dly" type="range" min="0" max="100" step="1" value="80"><output id="sDlyOut" for="sDly">80%</output></div>
-</div>
-</div>
-</div>
-</div>
-</section>
-</div>
-
-<div class="page" id="pg-bass" data-tool="bass" data-label="Bass" data-c="var(--led-g)">
-<section class="panel bassu" aria-labelledby="basH" id="bassPanel">
-<div class="head split">
-<div class="head"><span class="plate">BB-2</span><h2 id="basH">Bass</h2><span class="tag patname">Pattern A</span><span class="hint">One note at a time · drag a note sideways to hold it</span></div>
-<div class="tacts" id="bassActs"><button type="button" class="mute ms m" id="bassM">M</button><button type="button" class="mute ms s" id="bassS">S</button><button type="button" class="btn sm" id="bassDel" data-delinst="bass">Delete</button></div>
-</div>
-<div class="instrow" id="bassRow"><div class="insts" id="bassTabs" role="group" aria-label="Bass tracks"></div><span class="hint">Up to 4 bass tracks, each with its own line and sound</span></div>
-<div class="offbox" id="bassOff" hidden><span class="hint">The bass is off. Turning it on adds a bass track.</span><button type="button" class="btn primary" data-addtrack="bass">Turn on bass</button></div>
-<div class="instbody" id="bassBody">
-<div class="patrow"><span class="lab" id="bassPL">Pattern</span><div class="ipats" id="bassPats" role="group" aria-labelledby="bassPL"></div><div class="acts pacts"><button type="button" class="btn sm" data-pcopy="bass">Copy</button><button type="button" class="btn sm" data-ppaste="bass">Paste</button><button type="button" class="btn sm" data-pclear="bass">Clear</button></div><p class="pwhere" id="bassWhere" aria-live="polite"></p></div>
-<div class="synwrap">
-<div class="scroll"><div class="grid bas" id="basGrid"></div></div>
-<div class="ctrls">
-<div class="ctl"><span class="lab" id="bwL">Sound</span><div class="pills bas" role="group" aria-labelledby="bwL" id="bwaves"></div></div>
-<div class="ctl" id="basSmpBox" hidden><label class="lab" for="basSmp">Sample it plays</label><select id="basSmp" class="smpsel"></select><span class="hint" id="basSmpNote"></span></div>
-<div class="knobs">
-<div class="kn"><label for="bCut">Filter</label><input id="bCut" data-tk="bass.cutoff" type="range" min="0" max="100" step="1" value="35"><output id="bCutOut" for="bCut">315 Hz</output></div>
-<div class="kn"><label for="bRes">Resonance</label><input id="bRes" data-tk="bass.res" type="range" min="0" max="100" step="1" value="35"><output id="bResOut" for="bRes">35%</output></div>
-<div class="kn"><label for="bDec">Note length</label><input id="bDec" data-tk="bass.decay" type="range" min="0" max="100" step="1" value="30"><output id="bDecOut" for="bDec">460 ms</output></div>
-<div class="kn"><label for="bRev">Reverb</label><input id="bRev" data-tk="bass.rev" type="range" min="0" max="100" step="1" value="0"><output id="bRevOut" for="bRev">0%</output></div>
-<div class="kn"><label for="bDly">Delay</label><input id="bDly" data-tk="bass.dly" type="range" min="0" max="100" step="1" value="0"><output id="bDlyOut" for="bDly">0%</output></div>
-</div>
-<div class="pills bas"><button type="button" class="pill" id="glide" aria-pressed="false">Glide off</button></div>
-</div>
-</div>
-</div>
-</section>
-</div>
-
-<div class="page" id="pg-fx" data-tool="fx" data-label="FX" data-c="var(--vfd)">
 <section class="panel board" aria-labelledby="fxH" id="fxPanel">
-<div class="head"><span class="plate">FX</span><h2 id="fxH">Effects</h2><span class="hint">Every track has its own reverb and delay · these pedals set them for the track picked in the song tracks below</span></div>
+<div class="head"><span class="plate">FX</span><h2 id="fxH">Effects</h2><span class="hint">Every track has its own reverb and delay · these pedals set them for the picked track: tap its name above, or pick it in the song tracks below</span></div>
 <div class="fxsel" id="fxSel"><span class="led" aria-hidden="true"></span><span class="lab">Track</span><strong id="fxName" aria-live="polite"></strong><span class="fxnote" id="fxNote"></span></div>
 <p class="hint" id="fxNone" style="margin:0" hidden>No tracks yet. Turn on a tool or add a pad recording, and its effects show up here.</p>
 <div class="fx" id="fxBody">
@@ -1115,7 +989,62 @@ body.playing .cassette i{animation-play-state:running}
 </section>
 </div>
 
-<div class="page" id="pg-songs" data-tool="songs" data-label="My songs" data-c="var(--led-a)">
+<div class="page" id="pg-arrange" data-tool="arrange" data-label="Arrange" data-c="var(--vfd)">
+<section class="panel seq" aria-labelledby="songH">
+<div class="head"><span class="plate">BB-SQ</span><h2 id="songH">Arrange</h2><span class="songlen" id="songLen"></span></div>
+<p class="hint" style="margin:0">Set the tempo, see every bar (the lights show which kinds of track play in it; tap a bar to move the play line there), duplicate or delete 8 bars across every track, and draw changes over time · clips are placed on the song tracks at the bottom</p>
+<div class="bar2"><span class="legend" aria-hidden="true"><i class="dr"></i>Drums<i class="sy"></i>Synth<i class="ba"></i>Bass<i class="pd"></i>Pad<i class="sm"></i>Sample</span><div class="kn big tempo"><label for="bpm">Tempo</label><input id="bpm" type="range" min="70" max="170" step="1" value="122"><span class="read" id="bpmOut">122 BPM</span></div></div>
+<div class="autobar">
+<span class="lab" id="autoL">Automation</span>
+<div class="lanes" role="group" aria-labelledby="autoL" id="lanes"></div>
+<button type="button" class="btn sm" id="addLane">Add automation</button>
+</div>
+<div class="picker" id="picker" hidden>
+<div class="ctl"><span class="lab" id="ptL">1 · Pick a track</span><div class="pills" role="group" aria-labelledby="ptL" id="pickT"></div></div>
+<div class="ctl" id="pickPBox"><span class="lab" id="ppL">2 · Pick what changes over time</span><div class="pills" role="group" aria-labelledby="ppL" id="pickP"></div></div>
+<button type="button" class="btn sm" id="pickCancel">Cancel</button>
+</div>
+<div class="lanetools" id="laneTools" hidden>
+<div class="seg" role="group" aria-label="Pen" id="penSeg"><button type="button" data-pen="draw">Draw</button><button type="button" data-pen="erase">Erase</button></div>
+<div class="seg" role="group" aria-label="Between points" id="shapeSeg"><button type="button" data-shape="smooth">Smooth</button><button type="button" data-shape="steps">Steps</button></div>
+<span class="read" id="autoRead" aria-live="polite">Draw a point</span>
+<div class="acts"><button type="button" class="btn sm" id="clearLane">Clear</button><button type="button" class="btn sm" id="delLane">Delete lane</button></div>
+<span class="hint" style="flex:1 1 100%">Drag up or down in the strip under a bar to set its level · the level glides from one point to the next · you hear it in Song mode</span>
+</div>
+<div class="lanebox" id="laneBox"><div class="lines" id="lane"></div></div>
+<div class="laneacts"><button type="button" class="btn" id="addLine">Add 8 bars</button><span class="hint" id="laneHint"></span></div>
+</section>
+</div>
+
+<div class="page" id="pg-songs" data-tool="songs" data-label="Songs" data-c="var(--led-p)">
+<header class="top screws">
+<h1 class="banner"><span class="vh">BUSTA BEAT</span><span class="lcd" id="lcdBox"><canvas id="lcd" aria-hidden="true"></canvas></span></h1>
+<div class="toprow" hidden>
+<div class="sub" id="sub">Pattern A · Pattern loop</div>
+</div>
+</header>
+
+<section class="panel deck" aria-labelledby="deckH">
+<div class="head"><span class="plate">BB-60</span><h2 id="deckH">Tape deck</h2><span class="hint">Name, save and export your song</span><div class="cassette" aria-hidden="true"><i></i><i></i></div></div>
+<div class="filebar">
+<label for="songName" class="lab">Song name</label>
+<input id="songName" type="text" maxlength="60" value="Demo song" autocomplete="off">
+<button type="button" class="btn primary" id="saveBtn">Save</button>
+<button type="button" class="btn" id="copyBtn" hidden>Save as copy</button>
+<button type="button" class="btn" id="newBtn">New song</button>
+<button type="button" class="btn" id="demoBtn">Demo song</button>
+<button type="button" class="btn" id="exportBtn" hidden>Export audio</button>
+<span class="status" id="fileStatus" role="status">Connecting to your library…</span>
+</div>
+<div class="exportrow" id="exportRow" hidden>
+<span class="status" id="expText">Recording</span>
+<div class="meter" id="expMeter"><i id="expFill"></i></div>
+<audio id="preview" controls hidden></audio>
+<button type="button" class="btn primary" id="saveFile" hidden>Save file</button>
+<button type="button" class="btn" id="expCancel">Cancel</button>
+</div>
+</section>
+
 <section class="panel shelf" aria-labelledby="libH">
 <div class="head"><span class="plate">TAPES</span><h2 id="libH">My songs</h2><span class="hint" id="libHint">Saved with this app and private to you</span></div>
 <div class="libtools"><button type="button" class="btn" id="libImport">Import a song file</button><span class="hint" id="libBakHint">Back up a song to keep a copy, or to open it in BUSTA BEAT on your other device. The file holds the song and its samples.</span></div>
@@ -1123,6 +1052,78 @@ body.playing .cassette i{animation-play-state:running}
 <p class="padmsg" id="libMsg" role="status"></p>
 <p class="hint" id="libEmpty" style="margin:0">Loading your songs…</p>
 <ul class="lib" id="libList"></ul>
+</section>
+</div>
+
+<div class="page" id="pg-viz" data-tool="viz" data-label="Viz" data-c="#5FD3FF">
+<div class="seg vzpick" role="group" aria-label="Screen" id="vzPick"><button type="button" data-vview="viz" aria-pressed="true">Visualizer</button><button type="button" data-vview="seismo" aria-pressed="false">Seismograph</button></div>
+<section class="vz" id="vzRoot" data-skin="ice" aria-labelledby="vzH">
+<div class="head"><span class="plate">BB-AMP</span><h2 id="vzH">Visualizer</h2><span class="hint">Lights up with whatever is playing · tap the screen for the next preset · double-tap for full screen</span></div>
+<div class="vzgrid">
+<div class="sw mwin">
+<div class="tb"><i class="gr"></i><span class="tbt">Busta·Amp</span><i class="gr"></i></div>
+<div class="mb">
+<div class="orb" id="vzOrb" aria-hidden="true"><i></i></div>
+<div class="lcdx">
+<div class="lr1"><svg class="lst" viewBox="0 0 16 16" aria-hidden="true"><path id="vzSt" d="M3 3h10v10H3z" fill="currentColor"/></svg><span class="ltime" id="vzTime">0:00</span><canvas class="mini" id="vzMini" aria-hidden="true"></canvas></div>
+<div class="marq" id="vzMarq" aria-hidden="true">BUSTA BEAT</div>
+<div class="lr3"><span class="chip"><b id="vzBpm">122</b>BPM</span><span class="chip"><b id="vzKhz">48</b>kHz</span><span class="chip">Preset <b id="vzNum">01</b>/<span id="vzOf">19</span></span></div>
+</div>
+</div>
+<div class="xport">
+<button type="button" class="xb" id="vzPrev" aria-label="Previous preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM14 3v10L6 8z" fill="currentColor"/></svg></button>
+<button type="button" class="xb" id="vzPlay" aria-label="Play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg></button>
+<button type="button" class="xb" id="vzPause" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3h3v10h-3zM9.5 3h3v10h-3z" fill="currentColor"/></svg></button>
+<button type="button" class="xb" id="vzStop" aria-label="Stop"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z" fill="currentColor"/></svg></button>
+<button type="button" class="xb" id="vzNext" aria-label="Next preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM2 3v10l8-5z" fill="currentColor"/></svg></button>
+<button type="button" class="xb txt" id="vzSkin" aria-label="Change skin">Skin</button>
+</div>
+</div>
+<div class="sw scr" id="vzScr">
+<div class="tb"><i class="gr"></i><span class="tbt">BB·Visuals</span><i class="gr"></i><button type="button" class="tbx" id="vzFull" aria-pressed="false">Full</button></div>
+<div class="stage" id="vzStage">
+<canvas id="vzCv" tabindex="0" role="img" aria-label="Visualizer"></canvas>
+<p class="toast" id="vzToast" aria-hidden="true"></p>
+<div class="fsbar" id="vzFs">
+<button type="button" class="xb" id="fsPrev" aria-label="Previous preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM14 3v10L6 8z" fill="currentColor"/></svg></button>
+<button type="button" class="xb" id="fsPlay" aria-label="Play or pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fsPI" d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg></button>
+<button type="button" class="xb" id="fsNext" aria-label="Next preset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM2 3v10l8-5z" fill="currentColor"/></svg></button>
+<span class="fsn" id="fsName"></span>
+<button type="button" class="xb txt" id="fsExit">Exit</button>
+</div>
+</div>
+</div>
+<div class="sw plw">
+<div class="tb"><i class="gr"></i><span class="tbt">Presets</span><i class="gr"></i></div>
+<div class="vzlist" id="vzList" role="group" aria-label="Visualizer presets"></div>
+<div class="plbar">
+<button type="button" class="xb txt" id="vzRand">Random</button>
+<button type="button" class="xb txt tog" id="vzAuto" aria-pressed="true">Auto</button>
+<button type="button" class="xb txt tog" id="vzShuf" aria-pressed="false">Shuffle</button>
+</div>
+<p class="plnote" id="vzNote">Auto moves to the next preset every 16 bars</p>
+</div>
+<div class="sw eqw">
+<div class="tb"><i class="gr"></i><span class="tbt">Vis EQ</span><i class="gr"></i></div>
+<div class="eqbox"><canvas class="eqg" id="vzCurve" aria-hidden="true"></canvas></div>
+<div class="vsrow">
+<div class="vsg">
+<div class="vsc"><div class="vs" id="vsSens" data-k="sens" data-n="Sensitivity"><i></i></div><span>Sens</span></div>
+<div class="vsc"><div class="vs" id="vsTrail" data-k="trail" data-n="Trails"><i></i></div><span>Trail</span></div>
+<div class="vsc"><div class="vs" id="vsSpeed" data-k="speed" data-n="Speed"><i></i></div><span>Speed</span></div>
+<div class="vsc"><div class="vs" id="vsGlow" data-k="glow" data-n="Glow"><i></i></div><span>Glow</span></div>
+<div class="vsc"><div class="vs" id="vsHue" data-k="hue" data-n="Hue shift"><i></i></div><span>Hue</span></div>
+</div>
+<div class="vsg meters" id="vzBands" aria-hidden="true"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="panel seismo" hidden aria-labelledby="sgH" id="sgPanel">
+<div class="head"><span class="plate">BB-SG</span><h2 id="sgH">Seismograph</h2><span class="hint">The song’s waveform, written by the pen as it plays · tap the printout to jump there</span><span class="sgstat" id="sgStat" aria-live="polite"></span></div>
+<div class="sgwin"><canvas id="sgCanvas" role="img" aria-label="Seismograph: a pen writes the song's waveform on paper rolling past as the song plays"></canvas></div>
+<div class="sgprint"><canvas id="sgOver" tabindex="0" role="slider" aria-label="Printout of the whole song: tap or drag to move the play line" aria-valuemin="0"></canvas></div>
 </section>
 </div>
 
@@ -1169,7 +1170,7 @@ body.playing .cassette i{animation-play-state:running}
 <button type="button" data-mode="pattern" aria-pressed="true">Pattern</button>
 <button type="button" data-mode="song" aria-pressed="false">Song</button>
 </div>
-<div class="dockread"><span class="read" id="pos">PAT A</span><span class="read bpmr" id="bpmDock">122 BPM</span></div>
+<div class="dockread"><span class="read" id="pos">PAT A</span><button type="button" class="read bpmr" id="bpmDock" aria-label="Tempo: open Arrange to change it">122 BPM</button></div>
 <button type="button" class="btn ico hist" id="undoBtn" aria-label="Undo" disabled><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L3.5 8.5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 8.5h7.5a4.75 4.75 0 0 1 0 9.5H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <button type="button" class="btn ico hist" id="redoBtn" aria-label="Redo" disabled><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8.5H8.5a4.75 4.75 0 0 0 0 9.5H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <button type="button" class="btn tltog" id="tlTog" aria-pressed="true" aria-controls="ptPanel"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5h6v2.5H1zM1 6.75h11v2.5H1zM1 11h8v2.5H1zM13.25 1h1.5v14h-1.5z" fill="currentColor"/></svg><span>Tracks</span></button>
@@ -3196,8 +3197,8 @@ function buildStrips() {
   if (key === stripKey) return;
   stripKey = key; stripsEl.textContent = ''; stripRefs.clear();
   S.tracks.forEach((tr) => {
-    const nm = trackName(tr), row = el('div', 'strip st-' + tr.type), led = el('span', 'led'), name = btn('tname', nm, { go: tr.id });
-    name.setAttribute('aria-label', 'Edit ' + nm);
+    const nm = trackName(tr), row = el('div', 'strip st-' + tr.type), led = el('span', 'led'), name = btn('tname', nm, { pick: tr.id });
+    name.setAttribute('aria-label', 'Pick ' + nm + ' (double-tap to open its tool)');
     const fader = el('input', 'fader');
     Object.assign(fader, { type: 'range', min: 0, max: 100, step: 1, value: tr.vol });
     fader.dataset.vol = tr.id; fader.setAttribute('aria-label', nm + ' volume');
@@ -3420,9 +3421,9 @@ const knobs = [...document.querySelectorAll('.kn input[type=range]')].map((input
 });
 /* Knobs that belong to the selected track of a tool, and the effect knobs, which belong to the track picked in the song tracks. */
 const TK = [
-  ['dTone', 'tone', (v, tr) => hzTxt(Math.min(kitOf(tr.kit).lp, toneHz(v)))], ['dRev', 'rev', pctTxt], ['dDly', 'dly', pctTxt],
-  ['sCut', 'cutoff', (v) => hzTxt(synCut(v))], ['sDec', 'decay', (v, tr) => (tr.wave === 'sample' ? lenSecsTxt(smpLen(v)) : msTxt(0.08 + v * 0.009))], ['sRev', 'rev', pctTxt], ['sDly', 'dly', pctTxt],
-  ['bCut', 'cutoff', (v) => hzTxt(basCut(v))], ['bRes', 'res', pctTxt], ['bDec', 'decay', (v, tr) => (tr.wave === 'sample' ? lenSecsTxt(smpLen(v)) : msTxt(0.1 + v * 0.012))], ['bRev', 'rev', pctTxt], ['bDly', 'dly', pctTxt]
+  ['dTone', 'tone', (v, tr) => hzTxt(Math.min(kitOf(tr.kit).lp, toneHz(v)))],
+  ['sCut', 'cutoff', (v) => hzTxt(synCut(v))], ['sDec', 'decay', (v, tr) => (tr.wave === 'sample' ? lenSecsTxt(smpLen(v)) : msTxt(0.08 + v * 0.009))],
+  ['bCut', 'cutoff', (v) => hzTxt(basCut(v))], ['bRes', 'res', pctTxt], ['bDec', 'decay', (v, tr) => (tr.wave === 'sample' ? lenSecsTxt(smpLen(v)) : msTxt(0.1 + v * 0.012))]
 ].map(([id, key, fmt]) => { const inp = $(id); return { inp, out: $(id + 'Out'), kn: inp.closest('.kn'), type: inp.dataset.tk.split('.')[0], key, fmt }; });
 const FXK = ['fxRev', 'fxDly', 'fxFb'].map((id) => { const inp = $(id); return { inp, out: $(id + 'Out'), kn: inp.closest('.kn'), key: inp.dataset.fx }; });
 
@@ -3512,7 +3513,7 @@ function renderFx(ak) {
   if (sel.className !== t) sel.className = t;
   sel.firstChild.classList.toggle('lit', !!S.playing && (S.hits || []).includes(tr.id));
   text($('fxName'), trackName(tr));
-  text($('fxNote'), (tr.muted ? 'Muted · ' : !audible(S, tr) ? 'Not playing while other tracks are soloed · ' : '') + (isRec(tr) ? 'Each pad also has its own reverb and delay level in its pad settings · these Amounts turn the whole track up or down' : isSamp(tr) ? 'This sample track’s own reverb and delay' : 'The two Amounts are the same as the Reverb and Delay knobs on the ' + TYPE[tr.type].name + ' panel'));
+  text($('fxNote'), (tr.muted ? 'Muted · ' : !audible(S, tr) ? 'Not playing while other tracks are soloed · ' : '') + (isRec(tr) ? 'Each pad also has its own reverb and delay level in its pad settings · these Amounts turn the whole track up or down' : isSamp(tr) ? 'This sample track’s own reverb and delay' : 'This ' + TYPE[tr.type].one + ' track’s own reverb and delay'));
   FXK.forEach((k) => {
     const key = tr.id + '.' + k.key;
     val(k.inp, sv(tr, k.key));
@@ -3540,7 +3541,8 @@ function render() {
   text($('bpmDock'), S.bpm + ' BPM');
   text($('sub'), S.mode === 'song' ? 'Song mode' : 'Pattern loop');
   val($('bpm'), S.bpm); text($('bpmOut'), S.bpm + ' BPM');
-  val($('vol'), S.volume); text($('volOut'), S.volume + '%');
+  val($('vol'), S.volume); text($('volOut'), S.volume + '%'); $('vol').style.setProperty('--p', S.volume + '%');
+  $('masterLed').classList.toggle('lit', !!S.playing);
 
   val($('songName'), S.name);
   const ready = dbState === 'ready';
@@ -3683,6 +3685,16 @@ function renderLib() {
 const still0 = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const spliceLanes = (fn) => S.auto.map((l) => Object.assign({}, l, { pts: fn(l.pts) }));
 /* a time edit applied to every track's clips; pad loops run through the whole song and stay as they are */
+/* opens a track's tool: the strip names on Mix (double-tap) and Edit under the song tracks */
+let stripTap = { id: null, t: 0 };
+function openTrack(tr, b) {
+  const c = b.id === 'ptEdit' && !isRec(tr) ? clipHere(tr) : null;
+  if (isSamp(tr)) { S.sel = Object.assign({}, S.sel, { tl: tr.id, samp: tr.id }); tlReveal(); render(); redraw(); openSampler(c ? c[3] : tr.smp); return; }
+  if (c) setEdit(tr, c[3]);
+  S.sel = Object.assign({}, S.sel, { [tr.type]: tr.id, tl: tr.id });
+  if (isRec(tr)) { if (!tlOpen) setTlOpen(true); tlReveal(); render(); redraw(); $('tlCanvas').focus({ preventScroll: true }); }
+  else { tlReveal(); render(); redraw(); goToolOf(PANEL[tr.type].panel, true); }
+}
 const mapClips = (fn) => S.tracks.map((t) => (isRec(t) && t.kind === 'loop' ? t : Object.assign({}, t, { clips: fn(t.clips) })));
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -3740,17 +3752,12 @@ document.addEventListener('click', (e) => {
   else if (ds.pcopy) { const tr = cur(ds.pcopy); if (tr) { S.clip = { type: tr.type, data: clone(pdata(tr)), from: trackName(tr) + ' pattern ' + ed(tr) }; flash('Copied ' + S.clip.from); render(); } }
   else if (ds.ppaste) { const tr = cur(ds.ppaste); if (tr && S.clip && S.clip.type === tr.type) { setData(tr, clone(S.clip.data)); flash('Pasted into pattern ' + ed(tr)); } }
   else if (ds.pclear) { const tr = cur(ds.pclear); if (tr && confirmTap('pclear:' + tr.id, dataHas(tr.type, pdata(tr)))) setData(tr, blankData(tr.type)); }
-  else if (ds.go) {
-    const tr = trackById(ds.go);
-    if (tr) {
-      const c = b.id === 'ptEdit' && !isRec(tr) ? clipHere(tr) : null;
-      if (isSamp(tr)) { S.sel = Object.assign({}, S.sel, { tl: tr.id, samp: tr.id }); tlReveal(); render(); redraw(); openSampler(c ? c[3] : tr.smp); return; }
-      if (c) setEdit(tr, c[3]);
-      S.sel = Object.assign({}, S.sel, { [tr.type]: tr.id, tl: tr.id });
-      if (isRec(tr)) { if (!tlOpen) setTlOpen(true); tlReveal(); render(); redraw(); $('tlCanvas').focus({ preventScroll: true }); }
-      else { tlReveal(); render(); redraw(); goToolOf(PANEL[tr.type].panel, true); }
-    }
-  } else if (ds.addtrack) addTrack(ds.addtrack);
+  else if (ds.pick) {
+    const tr = trackById(ds.pick), now = performance.now(), again = stripTap.id === ds.pick && now - stripTap.t < 450;
+    stripTap = again ? { id: null, t: 0 } : { id: ds.pick, t: now };
+    if (tr && again) openTrack(tr, b); else if (tr) pickPT(tr.id);
+  } else if (ds.go) { const tr = trackById(ds.go); if (tr) openTrack(tr, b); }
+  else if (ds.addtrack) addTrack(ds.addtrack);
   else if (ds.delinst) { const tr = cur(ds.delinst); if (tr && confirmTap('inst:' + tr.id, trackUsed(tr))) deleteTrack(tr); }
   else if ('lane' in ds) { S.autoSel = ds.lane || null; S.pick = null; S.autoRead = ''; render(); }
   else if (b.id === 'addLane') { const tr = ptPick(); S.pick = S.pick ? null : tr ? tr.id : 'choose'; render(); }
@@ -6689,7 +6696,9 @@ let toolAt = -1, toolGoal = -1, goalTimer = 0, swW = 0, swipeFrom = -1, touching
 const toolW = () => swiper.clientWidth || 1;
 const toolMotion = (smooth) => (smooth && !still0.matches ? 'smooth' : 'auto');
 const toolHere = () => Math.max(0, Math.min(pages.length - 1, Math.round(swiper.scrollLeft / toolW())));
-const toolIdx = (id) => pages.findIndex((p) => p.dataset.tool === id);
+/* tabs that were merged: Master and Tape went to Songs, Tracks and FX to Mix, Seismo to Viz, Song became Arrange */
+const OLD_TOOL = { master: 'songs', tape: 'songs', tracks: 'mix', fx: 'mix', seismo: 'viz', song: 'arrange' };
+const toolIdx = (id) => pages.findIndex((p) => p.dataset.tool === (OLD_TOOL[id] || id));
 const curTool = () => (pages[toolAt] ? pages[toolAt].dataset.tool : null);
 function navEdges() {
   const sl = tnav.scrollLeft, max = tnav.scrollWidth - tnav.clientWidth;
@@ -6740,6 +6749,31 @@ swiper.addEventListener('touchstart', () => { userTakes(); touching = true; swip
 ['touchend', 'touchcancel'].forEach((ev) => swiper.addEventListener(ev, () => { touching = false; }, { passive: true }));
 swiper.addEventListener('wheel', userTakes, { passive: true });
 tnav.addEventListener('scroll', navEdges, { passive: true });
+$('bpmDock').addEventListener('click', () => goToolOf($('songH'), true));
+{
+  const views = { viz: $('vzRoot'), seismo: $('sgPanel') }, keys = [...document.querySelectorAll('[data-vview]')];
+  const showView = (v) => {
+    if (!views[v]) v = 'viz';
+    Object.keys(views).forEach((k) => { views[k].hidden = k !== v; });
+    keys.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vview === v)));
+    try { localStorage.setItem('bb.vview', v); } catch (err) { /* only this browser remembers it */ }
+  };
+  keys.forEach((b) => b.addEventListener('click', () => showView(b.dataset.vview)));
+  let v = null;
+  try { v = localStorage.getItem('bb.vview'); if (!v && localStorage.getItem('bb.tool') === 'seismo') v = 'seismo'; } catch (err) { /* start on the visualizer */ }
+  showView(v);
+}
+let spaceTook = false;
+/* Space plays and pauses from anywhere, like the Play key, except while typing and on the screens that use it themselves */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== ' ' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && ((t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(t.type)) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  e.preventDefault(); spaceTook = true;
+  if (!e.repeat) $('play').click();
+});
+/* a focused key would also take that Space as a press when it comes back up */
+document.addEventListener('keyup', (e) => { if (e.key === ' ' && spaceTook) { spaceTook = false; e.preventDefault(); } });
 tnav.addEventListener('click', (e) => { const b = e.target.closest('.tk'); if (b) goTool(toolKeys.indexOf(b), true); });
 document.addEventListener('keydown', (e) => {
   if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;

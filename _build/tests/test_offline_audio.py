@@ -65,7 +65,7 @@ async def main():
         await p.wait_for_timeout(300)
         print('sampler play button offline:', await p.evaluate("document.getElementById('smPlayT').textContent"))
         await p.wait_for_timeout(2500)
-        await tool(p, 'My songs')
+        await tool(p, 'Songs')
         await p.screenshot(path='/tmp/bb_songs.png')
         await b.close()
     print('ERRORS:', errors or 'none')
